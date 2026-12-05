@@ -23,6 +23,10 @@ Shops that sell perfume need hundreds of product images with a transparent backg
 
 This app fixes those cases for this specific job. It uses a model fine-tuned on perfume bottles, adds a post-processing step that removes the white fringe, and puts every image it is unsure about on a review list. Nothing leaves your computer.
 
+### Background
+
+The model was originally built at the request of **ParfumPort**, a perfume shopping mobile app, which uses this technology for its product images. It was later developed further into this standalone desktop app. That work added the second model, the review list, the white-background check, batch mode, four interface languages and automatic updates.
+
 ## Results
 
 The model is BiRefNet_lite (MIT), fine-tuned at 768 px on 272 hand-labelled perfume photos (augmented 12× with scale, flip, rotation, white-rim and JPEG variants). The loss is BCE weighted towards a band around the edge, plus IoU. The model is selected on **edge IoU**, the IoU measured only in a thin band around the bottle outline. Plain IoU is above 0.94 for almost any model on this data, so edge IoU is what tells the difference.
@@ -143,6 +147,8 @@ MIT, see [LICENSE](LICENSE). `app/birefnet_model/` is BiRefNet by Peng Zheng et 
 **Perfume BG Remover (Parfüm Fon Silici)**, beyaz fonda çekilmiş parfüm fotoğraflarının fonunu silip şeffaf PNG üreten bir Windows uygulamasıdır. İnternet gerektirmez; fotoğraflar bilgisayardan çıkmaz.
 
 En üstteki önce/sonra görselinde, eğitimde hiç görülmemiş iki fotoğrafta hazır model ile bu uygulamanın sonucu yan yana duruyor.
+
+**Hikâyesi:** Model ilk olarak parfüm alışverişi mobil uygulaması **ParfumPort**'un isteği üzerine geliştirildi. ParfumPort bu teknolojiyi ürün görsellerinde kullanıyor. Daha sonra bağımsız bir masaüstü uygulamasına dönüştürüldü ve geliştirildi: ikinci model, kontrol listesi, beyaz fon kontrolü, toplu işlem, 4 dil desteği ve otomatik güncelleme eklendi.
 
 **Neden gerekli:** Genel amaçlı fon silicilerin parfümde zorlandığı yerler belli:
 
