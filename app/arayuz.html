@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Perfume BG Remover</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" sizes="256x256" href="/ikonlar/ikon-256.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/ikonlar/ikon-48.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/ikonlar/ikon-32.png">
+<link rel="manifest" href="/manifest.json">
+<style>
+:root{
+  --derin:#0f0f10;--zemin:#141415;--kart:#19191b;--yuksek:#232325;
+  --cizgi:rgba(237,237,237,.08);--cizgi2:rgba(237,237,237,.14);
+  --y1:#ededed;--y2:#a1a1a6;--y3:#85858b;
+  --kontrol:#e5a23a;--iyi:#4cc38a;--hata:#e5484d;
+  --egri:cubic-bezier(.22,1,.36,1);
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --mono:"Cascadia Mono","Cascadia Code",Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--zemin);color:var(--y1);font:14px/20px var(--font);-webkit-font-smoothing:antialiased;user-select:none}
+button{font:inherit;color:inherit}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;line-height:16px}
+:focus-visible{outline:2px solid var(--y2);outline-offset:2px}
+
+/* imza: dama deseni */
+.isaret{width:16px;height:16px;border-radius:4px;flex:none;
+  background:conic-gradient(var(--y1) 0 25%,var(--zemin) 0 50%,var(--y1) 0 75%,var(--zemin) 0) 0 0/16px 16px;box-shadow:inset 0 0 0 1px var(--y1)}
+.dama{background:conic-gradient(#76767b 0 25%,#64646a 0 50%,#76767b 0 75%,#64646a 0) 0 0/16px 16px}
+.dama.beyaz{background:#fff}.dama.siyah{background:#000}
+.dama.acik{background:conic-gradient(#fff 0 25%,#e4e4e7 0 50%,#fff 0 75%,#e4e4e7 0) 0 0/24px 24px}
+
+/* ---------- yükleme ---------- */
+#yukleme{position:fixed;inset:0;display:grid;place-items:center;background:var(--zemin);transition:opacity .3s var(--egri)}
+#yukleme.gitti{opacity:0;pointer-events:none}
+.yk{width:360px}
+.yk-baslik{display:flex;align-items:center;gap:12px;margin-bottom:32px}
+.yk-baslik b{font-size:18px;line-height:24px;font-weight:500}
+#ykSure{margin-left:auto;color:var(--y3)}
+.adim{display:flex;align-items:center;gap:12px;height:36px}
+.adim .ik{width:16px;height:16px;display:grid;place-items:center;color:var(--y3)}
+.adim .ik i{width:4px;height:4px;border-radius:2px;background:var(--y3)}
+.adim .ad{color:var(--y3)}
+.adim .not{margin-left:auto;color:var(--y3)}
+.adim.calisiyor .ad,.adim.tamam .ad,.adim.uyari .ad{color:var(--y1)}
+.adim.tamam .ik{color:var(--iyi)}.adim.uyari .ik{color:var(--kontrol)}.adim.hata .ik{color:var(--hata)}.adim.hata .ad{color:var(--y1)}
+.adim.calisiyor .ik i{width:8px;height:8px;border-radius:4px;background:none;border:1.5px solid var(--y1);border-right-color:transparent;animation:don 0.8s linear infinite}
+@keyframes don{to{transform:rotate(360deg)}}
+.cubuk{height:2px;background:var(--cizgi);border-radius:1px;margin-top:24px;overflow:hidden}
+.cubuk i{display:block;height:100%;width:0;background:var(--y1);transition:width .4s var(--egri)}
+.yk-hata{margin-top:24px;padding:16px;border-radius:12px;background:var(--kart);box-shadow:inset 0 0 0 1px var(--cizgi);color:var(--y2);display:none;user-select:text}
+.yk-hata p{margin:0 0 12px;word-break:break-word}
+.yk-alt{margin-top:24px;color:var(--y3);display:flex;justify-content:space-between}
+
+/* ---------- ana ekran ---------- */
+#ana{display:flex;flex-direction:column;min-height:100%;opacity:0;transition:opacity .3s var(--egri)}
+#ana.geldi{opacity:1}
+header{position:sticky;top:0;z-index:2;height:56px;display:flex;align-items:center;gap:12px;padding:0 32px;background:var(--zemin);border-bottom:1px solid var(--cizgi)}
+.logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:500;margin-right:auto}
+.dugme{height:32px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;border-radius:8px;border:0;cursor:pointer;
+  background:var(--yuksek);box-shadow:inset 0 0 0 1px var(--cizgi);color:var(--y1);transition:background-color .15s var(--egri),color .15s var(--egri),transform .12s var(--egri)}
+.dugme:hover{background:#2b2b2e}.dugme:active{transform:scale(.98)}
+.dugme svg{color:var(--y2)}
+.dugme.birincil{background:var(--y1);color:var(--zemin);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.dugme.birincil svg{color:var(--zemin)}.dugme.birincil:hover{background:#fff}
+.dugme:disabled{opacity:.4;cursor:default;transform:none}
+.dugme.ikon{width:32px;padding:0;justify-content:center}
+.esik{display:flex;align-items:center;gap:8px;color:var(--y2);margin-right:8px}
+.esik input{width:64px;height:32px;border-radius:8px;border:0;background:var(--yuksek);box-shadow:inset 0 0 0 1px var(--cizgi);color:var(--y1);padding:0 8px;text-align:right;font-family:var(--mono);font-size:13px}
+main{flex:1;width:100%;max-width:1600px;margin:0 auto;padding:32px}
+#kutu{display:flex;align-items:center;gap:16px;padding:24px;border-radius:16px;cursor:pointer;
+  border:1px dashed rgba(237,237,237,.18);
+  transition:background-color .15s var(--egri)}
+#kutu:hover,#kutu.uzerinde{background-color:var(--kart)}
+#kutu .kare{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--yuksek);color:var(--y2)}
+#kutu .kare svg{width:18px;height:18px}
+#kutu b{display:block;font-size:15px;font-weight:500}
+#kutu span{color:var(--y3)}
+#kutu .dugme{margin-left:auto}
+.ozet{display:flex;align-items:center;gap:16px;margin:32px 0 16px;color:var(--y2)}
+.ozet b{font-weight:500;color:var(--y1);font-family:var(--mono);font-variant-numeric:tabular-nums}
+.ozet .nokta{display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--kontrol);margin-right:8px;vertical-align:1px}
+.sekme{margin-left:auto;display:flex;padding:2px;border-radius:8px;background:var(--derin);box-shadow:inset 0 0 0 1px var(--cizgi)}
+.sekme button{height:28px;padding:0 12px;border:0;border-radius:6px;background:none;color:var(--y2);cursor:pointer;transition:background-color .15s var(--egri),color .15s var(--egri)}
+.sekme button.secili{background:var(--yuksek);color:var(--y1);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+#liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.kart{background:var(--kart);border-radius:12px;box-shadow:inset 0 0 0 1px var(--cizgi);overflow:hidden;animation:gel .3s var(--egri) both}
+@keyframes gel{from{opacity:0;transform:translateY(8px)}}
+.kart .gor{position:relative;aspect-ratio:1;cursor:zoom-in;border-radius:8px;margin:4px;overflow:hidden;background:var(--yuksek)}
+.kart .gor.dama{background:conic-gradient(#76767b 0 25%,#64646a 0 50%,#76767b 0 75%,#64646a 0) 0 0/16px 16px}
+.kart .gor img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain}
+.kart .gor img.orj{opacity:.35;filter:grayscale(1)}
+.kart .gor .bilgi{position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center;gap:8px;color:var(--y1);font-size:13px}
+.kart .gor .bilgi .yol{flex:1;height:2px;border-radius:1px;background:rgba(237,237,237,.16);overflow:hidden}
+.kart .gor .bilgi .yol i{display:block;height:100%;width:40%;background:var(--y1);animation:kay 1.1s var(--egri) infinite}
+@keyframes kay{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.kart .alt{height:40px;display:flex;align-items:center;gap:8px;padding:0 4px 0 12px}
+.kart .ad{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kart .skor{color:var(--y3)}
+.kart .durum{display:flex;align-items:center;gap:6px;color:var(--y2)}
+.kart .durum i{width:6px;height:6px;border-radius:3px;background:var(--kontrol)}
+.kart .durum.hata i{background:var(--hata)}
+.kart a.dugme{background:none;box-shadow:none}.kart a.dugme:hover{background:var(--yuksek)}
+.bos{padding:64px 0;text-align:center;color:var(--y3)}
+footer{padding:16px 32px;color:var(--y3);display:flex;gap:16px;border-top:1px solid var(--cizgi)}
+footer a{color:var(--y2);cursor:pointer}footer a:hover{color:var(--y1)}
+
+/* ---------- detay ---------- */
+#detay{position:fixed;inset:0;z-index:5;background:var(--derin);display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .2s var(--egri)}
+#detay.acik{opacity:1;pointer-events:auto}
+#detay header{background:var(--derin)}
+#detay .baslik{margin-right:auto;display:flex;align-items:baseline;gap:12px;min-width:0}
+#detay .baslik b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#detay .baslik span{color:var(--y3)}
+.sahne{flex:1;position:relative;margin:24px 32px 0;border-radius:12px;overflow:hidden;cursor:ew-resize;touch-action:none}
+.sahne img{position:absolute;inset:24px;width:calc(100% - 48px);height:calc(100% - 48px);object-fit:contain;pointer-events:none}
+.sahne .ust{position:absolute;inset:0;background:var(--zemin)}
+.sahne .ayrac{position:absolute;top:0;bottom:0;width:1px;background:var(--y1);box-shadow:0 0 0 1px rgba(0,0,0,.28);pointer-events:none}
+.sahne .ayrac i{position:absolute;top:50%;left:-12px;width:24px;height:24px;margin-top:-12px;border-radius:12px;background:var(--y1);display:grid;place-items:center;color:var(--zemin);box-shadow:0 0 0 1px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.3)}
+.sahne .etk{position:absolute;top:16px;padding:4px 8px;border-radius:6px;background:rgba(15,15,16,.72);color:var(--y2);font-size:12px;line-height:16px;pointer-events:none}
+.detay-alt{height:56px;display:flex;align-items:center;gap:16px;padding:0 32px;color:var(--y3)}
+.tus{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;border-radius:4px;background:var(--yuksek);box-shadow:inset 0 -1px 0 rgba(0,0,0,.4),inset 0 0 0 1px var(--cizgi);color:var(--y2);font:12px/1 var(--mono)}
+</style>
+<style>
+.dil{display:flex;padding:2px;border-radius:8px;background:var(--derin);box-shadow:inset 0 0 0 1px var(--cizgi)}
+.dil button{height:28px;min-width:32px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--y3);cursor:pointer;font:12px/1 var(--mono);transition:background-color .15s var(--egri),color .15s var(--egri)}
+.dil button:hover{color:var(--y1)}
+.dil button.secili{background:var(--yuksek);color:var(--y1);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ipucu{display:flex;gap:8px;align-items:flex-start;margin-top:12px;color:var(--y3);max-width:760px}
+.ipucu svg{margin-top:2px}
+.uyari{display:flex;gap:12px;align-items:flex-start;margin:0 0 16px;padding:12px 16px;border-radius:12px;background:var(--kart);box-shadow:inset 0 0 0 1px rgba(229,162,58,.35)}
+.uyari svg{color:var(--kontrol);margin-top:2px}
+.uyari b{display:block;font-weight:500}
+.uyari span{color:var(--y2)}
+.kart .durum.fon i{background:var(--hata)}
+</style></head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-indir" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-yukle" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-klasor" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-tik" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-unlem" viewBox="0 0 24 24"><path d="M12 8v4"/><path d="M12 16h.01"/><circle cx="12" cy="12" r="9"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="m9 18-6-6 6-6"/><path d="m15 6 6 6-6 6"/></symbol>
+</svg>
+
+<!-- yükleme -->
+<div id="yukleme"><div class="yk">
+  <div class="yk-baslik"><span class="isaret"></span><b>Perfume BG Remover</b><span class="mono" id="ykSure"></span></div>
+  <div id="adimlar"></div>
+  <div class="cubuk"><i id="ykCubuk"></i></div>
+  <div class="yk-hata" id="ykHata"><p id="ykHataMetin"></p><button class="dugme" onclick="post('/kayit')" data-t="kayitAc"></button></div>
+</div></div>
+
+<!-- ana -->
+<div id="ana" hidden>
+<header>
+  <div class="logo"><span class="isaret"></span>Perfume BG Remover</div>
+  <div class="dil" id="dil"><button data-d="tr">TR</button><button data-d="en">EN</button><button data-d="de">DE</button><button data-d="fr">FR</button></div>
+  <label class="esik" data-t-title="esikIpucu"><span data-t="esik"></span>
+    <input id="esik" type="number" min="0" max="1" step="0.05"></label>
+  <button class="dugme" onclick="post('/klasor')"><svg class="i"><use href="#i-klasor"/></svg><span data-t="klasor"></span></button>
+  <button class="dugme birincil" id="zipB" onclick="zipIndir()" disabled><svg class="i"><use href="#i-indir"/></svg><span data-t="hepsiniIndir"></span></button>
+</header>
+<main>
+  <div id="kutu" tabindex="0">
+    <div class="kare"><svg class="i"><use href="#i-yukle"/></svg></div>
+    <div><b data-t="birak"></b><span data-t="birakAlt"></span></div>
+    <button class="dugme" tabindex="-1" data-t="dosyaSec"></button>
+    <input type="file" id="sec" accept="image/jpeg,image/png,image/webp" multiple hidden>
+  </div>
+  <div class="ipucu"><svg class="i"><use href="#i-unlem"/></svg><span data-t="beyazFonNotu"></span></div>
+  <div class="ozet" id="ozet" hidden>
+    <span><b id="sT">0</b> <span data-t="gorsel"></span></span><span><b id="sH">0</b> <span data-t="hazir"></span></span>
+    <span><i class="nokta"></i><b id="sK">0</b> <span data-t="kontrol"></span></span><span id="sSW" hidden><b id="sS">0</b> <span data-t="sirada"></span></span>
+    <div class="sekme"><button class="secili" data-f="hepsi" data-t="hepsi"></button><button data-f="kontrol" data-t="kontrolGerekenler"></button></div>
+  </div>
+  <div class="uyari" id="fonUyari" hidden><svg class="i"><use href="#i-unlem"/></svg><div><b id="fonUyariBaslik"></b><span data-t="fonUyariMetin"></span></div></div>
+  <div id="liste"></div>
+  <div class="bos" id="bosK" hidden data-t="kontrolYok"></div>
+</main>
+<footer><span id="cihaz"></span><span class="mono" id="cikisYol"></span><a style="margin-left:auto" onclick="post('/kayit')" data-t="kayit"></a></footer>
+</div>
+
+<!-- detay -->
+<div id="detay" role="dialog" aria-modal="true">
+<header>
+  <div class="baslik"><b id="dAd"></b><span class="mono" id="dSkor"></span></div>
+  <div class="sekme" id="dZemin"><button class="secili" data-z="" data-t="dama"></button><button data-z="beyaz" data-t="beyaz"></button><button data-z="siyah" data-t="siyah"></button></div>
+  <a class="dugme ikon" id="dIndir" data-t-title="pngIndir"><svg class="i"><use href="#i-indir"/></svg></a>
+  <button class="dugme ikon" onclick="kapat()" data-t-title="kapat"><svg class="i"><use href="#i-x"/></svg></button>
+</header>
+<div class="sahne dama acik" id="sahne">
+  <img id="dFon" alt="">
+  <div class="ust" id="ust"><img id="dOrj" alt=""></div>
+  <span class="etk" style="left:16px" data-t="orijinal"></span><span class="etk" style="right:16px" data-t="fonsuz"></span>
+  <div class="ayrac" id="ayrac"><i><svg class="i" style="width:14px;height:14px"><use href="#i-ok"/></svg></i></div>
+</div>
+<div class="detay-alt"><span><span class="tus">←</span> <span class="tus">→</span> <span data-t="oncekiSonraki"></span></span><span><span class="tus">Esc</span> <span data-t="kapatKucuk"></span></span><span style="margin-left:auto" data-t="surukle"></span></div>
+</div>
+
+<script>
+/* ---------- diller: tr, en, de, fr ---------- */
+const METIN={
+tr:{ortam:'Çalışma ortamı',gpu:'Ekran kartı',model:'Model',isinma:'Deneme çalıştırması',
+  '@cpu':'bulunamadı, işlemci kullanılacak (yavaş)','@deneme':'deneme modu','@hazir_degil':'Model hazır değil','@okunamadi':'Görsel okunamadı',
+  yuklenemedi:'Model yüklenemedi.',kayitAc:'Kayıt dosyasını aç',kayit:'Kayıt dosyası',
+  esik:'Kontrol eşiği',esikIpucu:'Güven skoru bunun altında kalan görseller kontrol listesine düşer',klasor:'Çıktı klasörü',hepsiniIndir:'Hepsini indir',
+  birak:'Fotoğrafları buraya bırak',birakAlt:'jpg, png, webp · birden çok dosya seçebilirsin',dosyaSec:'Dosya seç',
+  beyazFonNotu:'Fotoğraflar beyaz fonda çekilmiş olmalı. Model beyaz fonlu ürün fotoğraflarıyla eğitildi; masa, oda ya da renkli fon önündeki çekimlerde sonuç güvenilmez.',
+  gorsel:'görsel',hazir:'hazır',kontrol:'kontrol',sirada:'sırada',hepsi:'Hepsi',kontrolGerekenler:'Kontrol gerekenler',kontrolYok:'Kontrol gereken görsel yok',
+  fonUyariBaslik:n=>`${n} fotoğraf beyaz fonda çekilmemiş`,
+  fonUyariMetin:'Bunlar kontrol listesine alındı. Model beyaz fonlu çekimler için eğitildi; en iyi sonuç için ürünü beyaz fonda yeniden çek.',
+  kartSirada:'Sırada',kartIsleniyor:'İşleniyor',rozetKontrol:'kontrol',rozetHata:'hata',rozetFon:'fon beyaz değil',
+  guven:'güven',dama:'Dama',beyaz:'Beyaz',siyah:'Siyah',pngIndir:'PNG indir',kapat:'Kapat',orijinal:'Orijinal',fonsuz:'Fonsuz',
+  oncekiSonraki:'önceki, sonraki',kapatKucuk:'kapat',surukle:'Çizgiyi sürükleyerek kenarları karşılaştır'},
+en:{ortam:'Runtime',gpu:'Graphics card',model:'Model',isinma:'Warm-up run',
+  '@cpu':'not found, using CPU (slow)','@deneme':'demo mode','@hazir_degil':'Model not ready','@okunamadi':'Could not read image',
+  yuklenemedi:'The model failed to load.',kayitAc:'Open log file',kayit:'Log file',
+  esik:'Review threshold',esikIpucu:'Images with a confidence score below this go to the review list',klasor:'Output folder',hepsiniIndir:'Download all',
+  birak:'Drop photos here',birakAlt:'jpg, png, webp · you can select several files',dosyaSec:'Choose files',
+  beyazFonNotu:'Photos must be shot on a white background. The model was trained on white-background product shots; results on a table, in a room or on a coloured backdrop are unreliable.',
+  gorsel:'images',hazir:'ready',kontrol:'to review',sirada:'queued',hepsi:'All',kontrolGerekenler:'Needs review',kontrolYok:'Nothing to review',
+  fonUyariBaslik:n=>n===1?'1 photo was not shot on a white background':`${n} photos were not shot on a white background`,
+  fonUyariMetin:'They were moved to the review list. The model is trained for white-background shots; reshoot the product on white for the best result.',
+  kartSirada:'Queued',kartIsleniyor:'Processing',rozetKontrol:'review',rozetHata:'error',rozetFon:'not on white',
+  guven:'confidence',dama:'Checker',beyaz:'White',siyah:'Black',pngIndir:'Download PNG',kapat:'Close',orijinal:'Original',fonsuz:'Cut out',
+  oncekiSonraki:'previous, next',kapatKucuk:'close',surukle:'Drag the line to compare edges'},
+de:{ortam:'Laufzeitumgebung',gpu:'Grafikkarte',model:'Modell',isinma:'Testlauf',
+  '@cpu':'nicht gefunden, CPU wird verwendet (langsam)','@deneme':'Demomodus','@hazir_degil':'Modell nicht bereit','@okunamadi':'Bild konnte nicht gelesen werden',
+  yuklenemedi:'Das Modell konnte nicht geladen werden.',kayitAc:'Protokolldatei öffnen',kayit:'Protokolldatei',
+  esik:'Prüfschwelle',esikIpucu:'Bilder mit einem Konfidenzwert darunter kommen auf die Prüfliste',klasor:'Ausgabeordner',hepsiniIndir:'Alle herunterladen',
+  birak:'Fotos hier ablegen',birakAlt:'jpg, png, webp · mehrere Dateien möglich',dosyaSec:'Dateien wählen',
+  beyazFonNotu:'Die Fotos müssen vor weißem Hintergrund aufgenommen sein. Das Modell wurde mit Produktfotos auf Weiß trainiert; auf einem Tisch, in einem Raum oder vor farbigem Hintergrund ist das Ergebnis unzuverlässig.',
+  gorsel:'Bilder',hazir:'fertig',kontrol:'zu prüfen',sirada:'in Warteschlange',hepsi:'Alle',kontrolGerekenler:'Zu prüfen',kontrolYok:'Nichts zu prüfen',
+  fonUyariBaslik:n=>n===1?'1 Foto wurde nicht vor weißem Hintergrund aufgenommen':`${n} Fotos wurden nicht vor weißem Hintergrund aufgenommen`,
+  fonUyariMetin:'Sie wurden auf die Prüfliste gesetzt. Das Modell ist für Aufnahmen vor Weiß trainiert; für das beste Ergebnis das Produkt vor Weiß neu fotografieren.',
+  kartSirada:'Wartet',kartIsleniyor:'Wird verarbeitet',rozetKontrol:'prüfen',rozetHata:'Fehler',rozetFon:'nicht auf Weiß',
+  guven:'Konfidenz',dama:'Schachbrett',beyaz:'Weiß',siyah:'Schwarz',pngIndir:'PNG herunterladen',kapat:'Schließen',orijinal:'Original',fonsuz:'Freigestellt',
+  oncekiSonraki:'zurück, weiter',kapatKucuk:'schließen',surukle:'Linie ziehen, um die Kanten zu vergleichen'},
+fr:{ortam:'Environnement',gpu:'Carte graphique',model:'Modèle',isinma:'Exécution de test',
+  '@cpu':'introuvable, utilisation du processeur (lent)','@deneme':'mode démo','@hazir_degil':'Modèle pas prêt','@okunamadi':"Impossible de lire l'image",
+  yuklenemedi:"Le modèle n'a pas pu être chargé.",kayitAc:'Ouvrir le journal',kayit:'Journal',
+  esik:'Seuil de vérification',esikIpucu:'Les images dont le score de confiance est inférieur vont dans la liste à vérifier',klasor:'Dossier de sortie',hepsiniIndir:'Tout télécharger',
+  birak:'Déposez les photos ici',birakAlt:'jpg, png, webp · plusieurs fichiers possibles',dosyaSec:'Choisir des fichiers',
+  beyazFonNotu:"Les photos doivent être prises sur fond blanc. Le modèle a été entraîné sur des photos produit sur fond blanc ; sur une table, dans une pièce ou sur un fond coloré, le résultat n'est pas fiable.",
+  gorsel:'images',hazir:'prêtes',kontrol:'à vérifier',sirada:'en attente',hepsi:'Toutes',kontrolGerekenler:'À vérifier',kontrolYok:'Rien à vérifier',
+  fonUyariBaslik:n=>n===1?"1 photo n'a pas été prise sur fond blanc":`${n} photos n'ont pas été prises sur fond blanc`,
+  fonUyariMetin:'Elles ont été placées dans la liste à vérifier. Le modèle est entraîné pour des prises sur fond blanc ; pour un meilleur résultat, photographiez à nouveau le produit sur fond blanc.',
+  kartSirada:'En attente',kartIsleniyor:'Traitement',rozetKontrol:'à vérifier',rozetHata:'erreur',rozetFon:'fond non blanc',
+  guven:'confiance',dama:'Damier',beyaz:'Blanc',siyah:'Noir',pngIndir:'Télécharger le PNG',kapat:'Fermer',orijinal:'Original',fonsuz:'Détouré',
+  oncekiSonraki:'précédent, suivant',kapatKucuk:'fermer',surukle:'Faites glisser la ligne pour comparer les bords'}};
+const DILLER=Object.keys(METIN);
+let dil=localStorage.dil||(navigator.languages||[navigator.language]).map(x=>String(x).slice(0,2).toLowerCase()).find(x=>DILLER.includes(x))||'en';
+const t=(k,...a)=>{const v=METIN[dil][k]??METIN.en[k]??k;return typeof v==='function'?v(...a):v};
+const tNot=s=>s&&s[0]==='@'?t(s):s;
+function diliUygula(){
+  document.documentElement.lang=dil;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  document.querySelectorAll('[data-t-title]').forEach(e=>e.title=t(e.dataset.tTitle));
+  document.querySelectorAll('#dil button').forEach(b=>b.classList.toggle('secili',b.dataset.d===dil));
+  if(sonDurum)adimCiz(sonDurum);
+  if(typeof sayac==='function'&&sonuclar)sayac();
+  if(acik)ac(acik)}
+document.querySelectorAll('#dil button').forEach(b=>b.onclick=()=>{dil=b.dataset.d;localStorage.dil=dil;diliUygula()});
+
+const $=id=>document.getElementById(id);
+const post=(u,b)=>fetch(u,{method:'POST',body:b});
+const ikon=(ad,s='')=>`<svg class="i" ${s}><use href="#i-${ad}"/></svg>`;
+const kac=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- yükleme ---------- */
+const ADIM_IKON={tamam:ikon('tik'),uyari:ikon('unlem'),hata:ikon('x'),calisiyor:'<i></i>',bekliyor:'<i></i>'};
+let sonDurum=null,sonuclar=null,acik=null;
+function adimCiz(d){
+  $('adimlar').innerHTML=d.adimlar.map(a=>`<div class="adim ${a.durum}"><span class="ik">${ADIM_IKON[a.durum]}</span><span class="ad">${kac(t(a.ad))}</span><span class="not mono">${kac(tNot(a.not_||''))}</span></div>`).join('');
+  if(d.hata)$('ykHataMetin').textContent=t('yuklenemedi')+' '+d.hata;
+  const gpu=d.adimlar[1];
+  $('cihaz').textContent=t('gpu')+': '+tNot(gpu.not_)+(d.deneme?' · '+t('@deneme'):'')}
+async function durumBak(){
+  let d; try{d=await (await fetch('/durum')).json()}catch(e){return setTimeout(durumBak,500)}
+  sonDurum=d;$('ykSure').textContent=d.sure+' s';adimCiz(d);
+  const biten=d.adimlar.filter(a=>a.durum==='tamam'||a.durum==='uyari').length;
+  $('ykCubuk').style.width=(biten/d.adimlar.length*100)+'%';
+  if(d.hata){$('ykHata').style.display='block';return}
+  if(!d.hazir)return setTimeout(durumBak,400);
+  $('cikisYol').textContent=d.cikis;
+  setTimeout(()=>{$('ana').hidden=false;requestAnimationFrame(()=>$('ana').classList.add('geldi'));$('yukleme').classList.add('gitti')},350);
+}
+setInterval(()=>post('/nabiz').catch(()=>{}),20000);
+
+/* ---------- ana ---------- */
+const esik=$('esik');esik.value=localStorage.esik||'0.65';
+esik.onchange=()=>{let v=Math.min(1,Math.max(0,parseFloat(esik.value)||0.65));esik.value=v.toFixed(2);localStorage.esik=esik.value};
+const kutu=$('kutu'),sec=$('sec'),liste=$('liste');
+let kuyruk=[],calisiyor=false,filtre='hepsi';sonuclar=[];
+kutu.onclick=()=>sec.click();kutu.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sec.click()}};
+sec.onchange=()=>{ekle(sec.files);sec.value=''};
+addEventListener('dragover',e=>{e.preventDefault();kutu.classList.add('uzerinde')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)kutu.classList.remove('uzerinde')});
+addEventListener('drop',e=>{e.preventDefault();kutu.classList.remove('uzerinde');if(!$('ana').hidden)ekle(e.dataTransfer.files)});
+document.querySelectorAll('.ozet .sekme button').forEach(b=>b.onclick=()=>{filtre=b.dataset.f;
+  document.querySelectorAll('.ozet .sekme button').forEach(x=>x.classList.toggle('secili',x===b));uygula()});
+
+function gorunur(s){return filtre==='hepsi'||s.durum==='kontrol'}
+function uygula(){let n=0;for(const s of sonuclar){const g=gorunur(s);s.kart.hidden=!g;if(g)n++}
+  $('bosK').hidden=!(filtre==='kontrol'&&n===0&&sonuclar.length)}
+function sayac(){const r=sonuclar.filter(x=>x.durum);
+  $('ozet').hidden=!sonuclar.length;$('sT').textContent=sonuclar.length;
+  $('sH').textContent=r.filter(x=>x.durum==='hazir').length;$('sK').textContent=r.filter(x=>x.durum==='kontrol').length;
+  const bek=kuyruk.length+(calisiyor?1:0);$('sS').textContent=bek;$('sSW').hidden=!bek;
+  const fonsuz=r.filter(x=>x.fon_beyaz===false).length;
+  $('fonUyari').hidden=!fonsuz;$('fonUyariBaslik').textContent=t('fonUyariBaslik',fonsuz);
+  $('zipB').disabled=!r.some(x=>x.dosya)}
+function ekle(files){
+  for(const f of files){if(!/^image\/(jpeg|png|webp)$/.test(f.type))continue;
+    const s={ad:f.name,f,orj:URL.createObjectURL(f)},k=document.createElement('div');
+    k.className='kart';s.kart=k;
+    k.innerHTML=`<div class="gor"><img class="orj" src="${s.orj}" alt=""><div class="bilgi"><span data-t="kartSirada">${t('kartSirada')}</span></div></div>
+      <div class="alt"><span class="ad" title="${kac(f.name)}">${kac(f.name)}</span></div>`;
+    liste.prepend(k);sonuclar.push(s);kuyruk.push(s)}
+  uygula();sayac();if(!calisiyor)sonraki()}
+async function sonraki(){
+  const s=kuyruk.shift();if(!s){calisiyor=false;sayac();return}
+  calisiyor=true;sayac();
+  const k=s.kart,bilgi=k.querySelector('.bilgi');
+  bilgi.innerHTML=`<span data-t="kartIsleniyor">${t('kartIsleniyor')}</span><span class="yol"><i></i></span>`;
+  try{
+    const r=await fetch('/isle',{method:'POST',headers:{'X-Dosya':encodeURIComponent(s.ad),'X-Esik':esik.value},body:s.f});
+    const j=await r.json();if(j.hata)throw new Error(j.hata);
+    Object.assign(s,j);s.url='/cikti/'+j.dosya.split('/').map(encodeURIComponent).join('/');
+    const g=k.querySelector('.gor');g.classList.add('dama');
+    g.innerHTML=`<img src="${s.url}" alt="">`;g.onclick=()=>ac(s);
+    const rozet=j.fon_beyaz===false?'<span class="durum fon" data-t-title="fonUyariMetin"><i></i><span data-t="rozetFon"></span></span>'
+      :j.durum==='kontrol'?'<span class="durum"><i></i><span data-t="rozetKontrol"></span></span>':'';
+    k.querySelector('.alt').insertAdjacentHTML('beforeend',
+      rozet+`<span class="skor mono">${j.guven.toFixed(2)}</span><a class="dugme ikon" href="${s.url}" download="${kac(j.dosya.split('/').pop())}" data-t-title="pngIndir">${ikon('indir')}</a>`);
+  }catch(e){
+    s.durum='hata';bilgi.innerHTML='';
+    k.querySelector('.alt').insertAdjacentHTML('beforeend',`<span class="durum hata" title="${kac(tNot(String(e.message||e)))}"><i></i><span data-t="rozetHata"></span></span>`);
+  }
+  k.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  k.querySelectorAll('[data-t-title]').forEach(e=>e.title=t(e.dataset.tTitle));
+  uygula();sayac();sonraki()}
+async function zipIndir(){
+  const d=sonuclar.filter(x=>x.dosya).map(x=>x.dosya),b=$('zipB');b.disabled=true;
+  const blob=await (await post('/zip',JSON.stringify(d))).blob();
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='perfume-bg-remover.zip';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);b.disabled=false}
+
+/* ---------- detay: önce / sonra ---------- */
+let oran=.5;
+const sahne=$('sahne');
+function ac(s){acik=s;$('dAd').textContent=s.ad;
+  $('dSkor').textContent=t('guven')+' '+s.guven.toFixed(2)+(s.fon_beyaz===false?' · '+t('rozetFon'):s.durum==='kontrol'?' · '+t('rozetKontrol'):'');
+  $('dFon').src=s.url;$('dOrj').src=s.orj;$('dIndir').href=s.url;$('dIndir').download=s.dosya.split('/').pop();
+  if(!$('detay').classList.contains('acik'))ayarla(.5);$('detay').classList.add('acik')}
+function kapat(){$('detay').classList.remove('acik');acik=null}
+function ayarla(o){oran=Math.min(1,Math.max(0,o));const p=(oran*100)+'%';
+  $('ust').style.clipPath=`inset(0 calc(100% - ${p}) 0 0)`;$('ayrac').style.left=p}
+function surukle(e){const r=sahne.getBoundingClientRect();ayarla((e.clientX-r.left)/r.width)}
+sahne.onpointerdown=e=>{sahne.setPointerCapture(e.pointerId);surukle(e);sahne.onpointermove=surukle};
+sahne.onpointerup=()=>sahne.onpointermove=null;
+document.querySelectorAll('#dZemin button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#dZemin button').forEach(x=>x.classList.toggle('secili',x===b));
+  sahne.className='sahne dama '+(b.dataset.z||'acik')});
+addEventListener('keydown',e=>{if(!acik)return;
+  if(e.key==='Escape')kapat();
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    const g=sonuclar.filter(x=>x.url&&gorunur(x)).reverse(),i=g.indexOf(acik),n=g[i+(e.key==='ArrowRight'?1:-1)];
+    if(n)ac(n)}});
+
+diliUygula();durumBak();
+</script>
+</body></html>
