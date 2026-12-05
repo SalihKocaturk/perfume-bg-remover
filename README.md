@@ -123,7 +123,7 @@ The training photos and labels are **not** included: they are brand product phot
 cd app
 python -m venv .venv
 .venv/Scripts/pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
-.venv/Scripts/pip install "transformers>=4.40,<5" timm kornia einops pillow numpy scipy huggingface_hub safetensors pyinstaller
+.venv/Scripts/pip install "transformers>=4.40,<5" timm kornia einops pillow numpy scipy huggingface_hub safetensors pywin32 pyinstaller
 .venv/Scripts/python hazirla.py path/to/perfume-bg-remover-v2.pth   # weights from the release
 .venv/Scripts/python app.py            # run it
 bash derle.sh                          # -> dist/PerfumeBGRemover/
