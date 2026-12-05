@@ -67,7 +67,11 @@ On the 277 catalogue photos, every white-background shot scored at least 0.89. T
    - Windows SmartScreen may warn because the installer is not code-signed. Click **More info → Run anyway**.
    - The installer is about 2 GB because it bundles the PyTorch CUDA runtime and the model, so it works without Python or an internet connection.
 2. Open **Perfume BG Remover**. The first start loads the model and takes 10–30 seconds.
-3. Drag photos into the window (jpg, png, webp; many at once is fine).
+3. Drag photos into the window (jpg, png, webp), or use **Choose folder**.
+   - **Batch mode:** drop or choose a whole folder; subfolders are included and other files are skipped.
+   - A progress bar shows how many are done and the time left. **Stop** cancels the rest of the queue, and **Clear list** starts over.
+   - **Download all** saves every result as one ZIP.
+   - On an RTX 4060 Laptop GPU, 40 photos take about 6 seconds.
 4. Click a result to compare before and after with a slider, on a checker, white or black background.
 
 ![Detail view with the before/after slider](docs/app-detail.png)
@@ -80,6 +84,15 @@ Pictures\Perfume BG Remover\review    low confidence or not shot on white: check
 ```
 
 The language follows Windows and can be switched in the top bar (TR / EN / DE / FR). The log file is `%LOCALAPPDATA%\FonSilici\kayit.txt`.
+
+### Updates
+
+From 1.2.0 on, the app checks this repository's latest release when it starts. The request contains no personal data; it only asks which version is newest.
+
+- If a newer version exists, a bar offers **Update**.
+- The installer downloads with a progress bar, installs silently and reopens the app.
+- Without an internet connection the check is skipped.
+- Versions before 1.2.0 have to be updated once by hand.
 
 ## Repository layout
 
@@ -152,5 +165,9 @@ Bu model parfüm şişeleriyle ince ayarlandı. Ayrıca beyaz haleyi temizleyen 
 **Fon kontrolü:** Görselin kenar şeridinin %60'ından azı beyazsa fotoğraf "fon beyaz değil" olarak işaretlenir, kontrol listesine alınır ve uyarı çıkar. Model beyaz fonlu çekimlerle eğitildiği için masa, el ya da renkli fon önündeki fotoğraflarda sonuç güvenilmez.
 
 **Çıktılar:** `Resimler\Perfume BG Remover\ready` (hazır) ve `Resimler\Perfume BG Remover\review` (kontrol edilecek).
+
+**Toplu işlem:** Bütün bir klasörü (alt klasörleriyle) bırakabilir ya da "Klasör seç" ile seçebilirsin. İlerleme çubuğu ve kalan süre görünür; "Hepsini indir" tüm sonuçları tek ZIP olarak verir.
+
+**Güncelleme:** 1.2.0'dan itibaren uygulama açılışta GitHub'daki son sürüme bakar. Yeni sürüm varsa "Güncelle" çubuğu çıkar. Kurulum kendiliğinden yapılır ve uygulama yeniden açılır.
 
 **Bilinen sınır:** Kalın şeffaf cam tabanlar hâlâ yumuşak ya da hafif kırpık çıkabiliyor. Sebebi birkaç eğitim etiketinin dış cam yerine sıvının kenarını takip etmesi. Sonraki sürümde (v3) bu etiketler düzeltilecek.

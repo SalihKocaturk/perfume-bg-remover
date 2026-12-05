@@ -1,9 +1,9 @@
 ﻿; Perfume BG Remover kurulum sihirbazı (Inno Setup 6)
-; Derlemek:  ISCC.exe kurulum.iss   ->  cikti\PerfumeBGRemover-Setup-1.1.0.exe
+; Derlemek:  ISCC.exe kurulum.iss   ->  cikti\PerfumeBGRemover-Setup-x.y.z.exe
 ; Yönetici izni istemez, kullanıcının kendi klasörüne kurar. Sihirbaz dili: TR / EN / DE / FR.
 
 #define Ad "Perfume BG Remover"
-#define Surum "1.1.0"
+#define Surum "1.2.0"
 #define Exe "PerfumeBGRemover.exe"
 
 [Setup]
@@ -30,6 +30,9 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 DiskSpanning=no
 ShowLanguageDialog=auto
+; otomatik güncelleme /SILENT çalıştırır: açık uygulamayı kapat
+CloseApplications=force
+RestartApplications=no
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
@@ -68,12 +71,13 @@ Type: filesandordirs; Name: "{userprograms}\Fon Silici"
 Source: "dist\PerfumeBGRemover\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\{#Ad}"; Filename: "{app}\{#Exe}"
+Name: "{group}\{#Ad}"; Filename: "{app}\{#Exe}"; AppUserModelID: "PerfumeBGRemover.App"
 Name: "{group}\{cm:Kaldir}"; Filename: "{uninstallexe}"
-Name: "{userdesktop}\{#Ad}"; Filename: "{app}\{#Exe}"; Tasks: masaustu
+Name: "{userdesktop}\{#Ad}"; Filename: "{app}\{#Exe}"; AppUserModelID: "PerfumeBGRemover.App"; Tasks: masaustu
 
 [Run]
-Filename: "{app}\{#Exe}"; Description: "{cm:SimdiAc}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#Exe}"; Description: "{cm:SimdiAc}"; Flags: nowait postinstall
+; skipifsilent YOK: otomatik güncelleme (/SILENT) bitince uygulama yeniden açılsın
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\FonSilici\pencere"

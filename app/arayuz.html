@@ -78,6 +78,11 @@ main{flex:1;width:100%;max-width:1600px;margin:0 auto;padding:32px}
 #kutu b{display:block;font-size:15px;font-weight:500}
 #kutu span{color:var(--y3)}
 #kutu .dugme{margin-left:auto}
+#kutu .dugme+.dugme{margin-left:0}
+.toplu{display:flex;align-items:center;gap:16px;margin:-4px 0 16px;color:var(--y2)}
+.toplu .ilerle{flex:1;height:2px;border-radius:1px;background:var(--cizgi);overflow:hidden}
+.toplu .ilerle i{display:block;height:100%;width:0;background:var(--y1);transition:width .3s var(--egri)}
+.toplu .dugme{height:28px}
 .ozet{display:flex;align-items:center;gap:16px;margin:32px 0 16px;color:var(--y2)}
 .ozet b{font-weight:500;color:var(--y1);font-family:var(--mono);font-variant-numeric:tabular-nums}
 .ozet .nokta{display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--kontrol);margin-right:8px;vertical-align:1px}
@@ -134,6 +139,12 @@ footer a{color:var(--y2);cursor:pointer}footer a:hover{color:var(--y1)}
 .uyari b{display:block;font-weight:500}
 .uyari span{color:var(--y2)}
 .kart .durum.fon i{background:var(--hata)}
+.uyari.kirmizi{box-shadow:inset 0 0 0 1px rgba(229,72,77,.45)}.uyari.kirmizi svg{color:var(--hata)}
+.guncel{display:flex;align-items:center;gap:16px;margin:0 0 24px;padding:12px 12px 12px 16px;border-radius:12px;background:var(--kart);box-shadow:inset 0 0 0 1px var(--cizgi2)}
+.guncel .metin{flex:1;min-width:0}.guncel .metin b{font-weight:500}.guncel .metin span{color:var(--y2)}
+.guncel .ilerle{height:2px;border-radius:1px;background:var(--cizgi);margin-top:8px;overflow:hidden}
+.guncel .ilerle i{display:block;height:100%;width:0;background:var(--y1);transition:width .4s var(--egri)}
+.ozet .dugme.sade,.guncel .dugme.sade{background:none;box-shadow:none;color:var(--y2)}.ozet .dugme.sade:hover,.guncel .dugme.sade:hover{color:var(--y1);background:var(--yuksek)}
 </style></head>
 <body>
 
@@ -166,18 +177,28 @@ footer a{color:var(--y2);cursor:pointer}footer a:hover{color:var(--y1)}
   <button class="dugme birincil" id="zipB" onclick="zipIndir()" disabled><svg class="i"><use href="#i-indir"/></svg><span data-t="hepsiniIndir"></span></button>
 </header>
 <main>
+  <div class="uyari kirmizi" id="baglanti" hidden><svg class="i"><use href="#i-unlem"/></svg><div><b data-t="baglantiBaslik"></b><span data-t="baglantiMetin"></span></div></div>
+  <div class="guncel" id="guncel" hidden>
+    <div class="metin"><b id="gBaslik"></b> <span id="gAlt"></span><div class="ilerle" id="gIlerle" hidden><i id="gCubuk"></i></div></div>
+    <button class="dugme sade" id="gSonra" data-t="sonra"></button>
+    <button class="dugme birincil" id="gDugme"></button>
+  </div>
   <div id="kutu" tabindex="0">
     <div class="kare"><svg class="i"><use href="#i-yukle"/></svg></div>
     <div><b data-t="birak"></b><span data-t="birakAlt"></span></div>
+    <button class="dugme" tabindex="-1" id="klasorB" data-t="klasorSec"></button>
     <button class="dugme" tabindex="-1" data-t="dosyaSec"></button>
     <input type="file" id="sec" accept="image/jpeg,image/png,image/webp" multiple hidden>
+    <input type="file" id="secKlasor" webkitdirectory multiple hidden>
   </div>
   <div class="ipucu"><svg class="i"><use href="#i-unlem"/></svg><span data-t="beyazFonNotu"></span></div>
   <div class="ozet" id="ozet" hidden>
     <span><b id="sT">0</b> <span data-t="gorsel"></span></span><span><b id="sH">0</b> <span data-t="hazir"></span></span>
     <span><i class="nokta"></i><b id="sK">0</b> <span data-t="kontrol"></span></span><span id="sSW" hidden><b id="sS">0</b> <span data-t="sirada"></span></span>
+    <button class="dugme sade" id="temizleB" data-t="temizle" hidden></button>
     <div class="sekme"><button class="secili" data-f="hepsi" data-t="hepsi"></button><button data-f="kontrol" data-t="kontrolGerekenler"></button></div>
   </div>
+  <div class="toplu" id="toplu" hidden><span class="mono" id="tMetin"></span><div class="ilerle"><i id="tCubuk"></i></div><span class="mono" id="tKalan"></span><button class="dugme" id="durdurB" data-t="durdur"></button></div>
   <div class="uyari" id="fonUyari" hidden><svg class="i"><use href="#i-unlem"/></svg><div><b id="fonUyariBaslik"></b><span data-t="fonUyariMetin"></span></div></div>
   <div id="liste"></div>
   <div class="bos" id="bosK" hidden data-t="kontrolYok"></div>
@@ -205,11 +226,16 @@ footer a{color:var(--y2);cursor:pointer}footer a:hover{color:var(--y1)}
 <script>
 /* ---------- diller: tr, en, de, fr ---------- */
 const METIN={
-tr:{ortam:'Çalışma ortamı',gpu:'Ekran kartı',model:'Model',isinma:'Deneme çalıştırması',
+tr:{klasorSec:'Klasör seç',durdur:'Durdur',temizle:'Listeyi temizle',topluIslem:(a,b)=>`${a} / ${b} işlendi`,kalan:x=>`kalan ~${x}`,dk:'dk',
+  baglantiBaslik:'Uygulamayla bağlantı koptu',baglantiMetin:"Arka plandaki uygulama kapanmış. Bu pencereyi kapatıp Perfume BG Remover'ı yeniden aç, sonra görselleri tekrar bırak.",rozetBaglanti:'bağlantı yok',
+  guncelVar:v=>`Yeni sürüm: ${v}`,guncelAlt:b=>`İndirme ${b}. Kurulum kendiliğinden yapılır, uygulama yeniden açılır.`,guncelle:'Güncelle',sonra:'Sonra',
+  iniyor:'İndiriliyor',kuruluyor:'Güncelleme kuruluyor',kuruluyorAlt:'Uygulama birkaç dakika içinde yeniden açılacak. Bu pencereyi kapatabilirsin.',
+  guncelHata:'Güncelleme indirilemedi',tekrar:'Tekrar dene',indi:'İndirildi (deneme modu, kurulmadı)',
+  ortam:'Çalışma ortamı',gpu:'Ekran kartı',model:'Model',isinma:'Deneme çalıştırması',
   '@cpu':'bulunamadı, işlemci kullanılacak (yavaş)','@deneme':'deneme modu','@hazir_degil':'Model hazır değil','@okunamadi':'Görsel okunamadı',
   yuklenemedi:'Model yüklenemedi.',kayitAc:'Kayıt dosyasını aç',kayit:'Kayıt dosyası',
   esik:'Kontrol eşiği',esikIpucu:'Güven skoru bunun altında kalan görseller kontrol listesine düşer',klasor:'Çıktı klasörü',hepsiniIndir:'Hepsini indir',
-  birak:'Fotoğrafları buraya bırak',birakAlt:'jpg, png, webp · birden çok dosya seçebilirsin',dosyaSec:'Dosya seç',
+  birak:'Fotoğrafları ya da klasörü buraya bırak',birakAlt:'jpg, png, webp · birden çok dosya ya da bütün bir klasör (alt klasörler dahil)',dosyaSec:'Dosya seç',
   beyazFonNotu:'Fotoğraflar beyaz fonda çekilmiş olmalı. Model beyaz fonlu ürün fotoğraflarıyla eğitildi; masa, oda ya da renkli fon önündeki çekimlerde sonuç güvenilmez.',
   gorsel:'görsel',hazir:'hazır',kontrol:'kontrol',sirada:'sırada',hepsi:'Hepsi',kontrolGerekenler:'Kontrol gerekenler',kontrolYok:'Kontrol gereken görsel yok',
   fonUyariBaslik:n=>`${n} fotoğraf beyaz fonda çekilmemiş`,
@@ -217,11 +243,16 @@ tr:{ortam:'Çalışma ortamı',gpu:'Ekran kartı',model:'Model',isinma:'Deneme �
   kartSirada:'Sırada',kartIsleniyor:'İşleniyor',rozetKontrol:'kontrol',rozetHata:'hata',rozetFon:'fon beyaz değil',
   guven:'güven',dama:'Dama',beyaz:'Beyaz',siyah:'Siyah',pngIndir:'PNG indir',kapat:'Kapat',orijinal:'Orijinal',fonsuz:'Fonsuz',
   oncekiSonraki:'önceki, sonraki',kapatKucuk:'kapat',surukle:'Çizgiyi sürükleyerek kenarları karşılaştır'},
-en:{ortam:'Runtime',gpu:'Graphics card',model:'Model',isinma:'Warm-up run',
+en:{klasorSec:'Choose folder',durdur:'Stop',temizle:'Clear list',topluIslem:(a,b)=>`${a} / ${b} done`,kalan:x=>`~${x} left`,dk:'min',
+  baglantiBaslik:'Lost connection to the app',baglantiMetin:'The background app has stopped. Close this window, open Perfume BG Remover again and drop the photos again.',rozetBaglanti:'no connection',
+  guncelVar:v=>`New version: ${v}`,guncelAlt:b=>`Download ${b}. It installs by itself and the app reopens.`,guncelle:'Update',sonra:'Later',
+  iniyor:'Downloading',kuruluyor:'Installing the update',kuruluyorAlt:'The app will reopen in a few minutes. You can close this window.',
+  guncelHata:'The update could not be downloaded',tekrar:'Try again',indi:'Downloaded (test mode, not installed)',
+  ortam:'Runtime',gpu:'Graphics card',model:'Model',isinma:'Warm-up run',
   '@cpu':'not found, using CPU (slow)','@deneme':'demo mode','@hazir_degil':'Model not ready','@okunamadi':'Could not read image',
   yuklenemedi:'The model failed to load.',kayitAc:'Open log file',kayit:'Log file',
   esik:'Review threshold',esikIpucu:'Images with a confidence score below this go to the review list',klasor:'Output folder',hepsiniIndir:'Download all',
-  birak:'Drop photos here',birakAlt:'jpg, png, webp · you can select several files',dosyaSec:'Choose files',
+  birak:'Drop photos or a folder here',birakAlt:'jpg, png, webp · several files or a whole folder (subfolders included)',dosyaSec:'Choose files',
   beyazFonNotu:'Photos must be shot on a white background. The model was trained on white-background product shots; results on a table, in a room or on a coloured backdrop are unreliable.',
   gorsel:'images',hazir:'ready',kontrol:'to review',sirada:'queued',hepsi:'All',kontrolGerekenler:'Needs review',kontrolYok:'Nothing to review',
   fonUyariBaslik:n=>n===1?'1 photo was not shot on a white background':`${n} photos were not shot on a white background`,
@@ -229,11 +260,16 @@ en:{ortam:'Runtime',gpu:'Graphics card',model:'Model',isinma:'Warm-up run',
   kartSirada:'Queued',kartIsleniyor:'Processing',rozetKontrol:'review',rozetHata:'error',rozetFon:'not on white',
   guven:'confidence',dama:'Checker',beyaz:'White',siyah:'Black',pngIndir:'Download PNG',kapat:'Close',orijinal:'Original',fonsuz:'Cut out',
   oncekiSonraki:'previous, next',kapatKucuk:'close',surukle:'Drag the line to compare edges'},
-de:{ortam:'Laufzeitumgebung',gpu:'Grafikkarte',model:'Modell',isinma:'Testlauf',
+de:{klasorSec:'Ordner wählen',durdur:'Stoppen',temizle:'Liste leeren',topluIslem:(a,b)=>`${a} / ${b} fertig`,kalan:x=>`noch ~${x}`,dk:'Min.',
+  baglantiBaslik:'Verbindung zur App unterbrochen',baglantiMetin:'Die App im Hintergrund wurde beendet. Schließe dieses Fenster, öffne Perfume BG Remover erneut und lege die Fotos noch einmal ab.',rozetBaglanti:'keine Verbindung',
+  guncelVar:v=>`Neue Version: ${v}`,guncelAlt:b=>`Download ${b}. Die Installation läuft automatisch, danach startet die App neu.`,guncelle:'Aktualisieren',sonra:'Später',
+  iniyor:'Wird heruntergeladen',kuruluyor:'Update wird installiert',kuruluyorAlt:'Die App startet in wenigen Minuten neu. Du kannst dieses Fenster schließen.',
+  guncelHata:'Das Update konnte nicht heruntergeladen werden',tekrar:'Erneut versuchen',indi:'Heruntergeladen (Testmodus, nicht installiert)',
+  ortam:'Laufzeitumgebung',gpu:'Grafikkarte',model:'Modell',isinma:'Testlauf',
   '@cpu':'nicht gefunden, CPU wird verwendet (langsam)','@deneme':'Demomodus','@hazir_degil':'Modell nicht bereit','@okunamadi':'Bild konnte nicht gelesen werden',
   yuklenemedi:'Das Modell konnte nicht geladen werden.',kayitAc:'Protokolldatei öffnen',kayit:'Protokolldatei',
   esik:'Prüfschwelle',esikIpucu:'Bilder mit einem Konfidenzwert darunter kommen auf die Prüfliste',klasor:'Ausgabeordner',hepsiniIndir:'Alle herunterladen',
-  birak:'Fotos hier ablegen',birakAlt:'jpg, png, webp · mehrere Dateien möglich',dosyaSec:'Dateien wählen',
+  birak:'Fotos oder einen Ordner hier ablegen',birakAlt:'jpg, png, webp · mehrere Dateien oder ein ganzer Ordner (mit Unterordnern)',dosyaSec:'Dateien wählen',
   beyazFonNotu:'Die Fotos müssen vor weißem Hintergrund aufgenommen sein. Das Modell wurde mit Produktfotos auf Weiß trainiert; auf einem Tisch, in einem Raum oder vor farbigem Hintergrund ist das Ergebnis unzuverlässig.',
   gorsel:'Bilder',hazir:'fertig',kontrol:'zu prüfen',sirada:'in Warteschlange',hepsi:'Alle',kontrolGerekenler:'Zu prüfen',kontrolYok:'Nichts zu prüfen',
   fonUyariBaslik:n=>n===1?'1 Foto wurde nicht vor weißem Hintergrund aufgenommen':`${n} Fotos wurden nicht vor weißem Hintergrund aufgenommen`,
@@ -241,11 +277,16 @@ de:{ortam:'Laufzeitumgebung',gpu:'Grafikkarte',model:'Modell',isinma:'Testlauf',
   kartSirada:'Wartet',kartIsleniyor:'Wird verarbeitet',rozetKontrol:'prüfen',rozetHata:'Fehler',rozetFon:'nicht auf Weiß',
   guven:'Konfidenz',dama:'Schachbrett',beyaz:'Weiß',siyah:'Schwarz',pngIndir:'PNG herunterladen',kapat:'Schließen',orijinal:'Original',fonsuz:'Freigestellt',
   oncekiSonraki:'zurück, weiter',kapatKucuk:'schließen',surukle:'Linie ziehen, um die Kanten zu vergleichen'},
-fr:{ortam:'Environnement',gpu:'Carte graphique',model:'Modèle',isinma:'Exécution de test',
+fr:{klasorSec:'Choisir un dossier',durdur:'Arrêter',temizle:'Vider la liste',topluIslem:(a,b)=>`${a} / ${b} traitées`,kalan:x=>`~${x} restant`,dk:'min',
+  baglantiBaslik:"Connexion à l'application perdue",baglantiMetin:"L'application en arrière-plan s'est arrêtée. Fermez cette fenêtre, rouvrez Perfume BG Remover et déposez à nouveau les photos.",rozetBaglanti:'pas de connexion',
+  guncelVar:v=>`Nouvelle version : ${v}`,guncelAlt:b=>`Téléchargement de ${b}. L'installation est automatique, puis l'application redémarre.`,guncelle:'Mettre à jour',sonra:'Plus tard',
+  iniyor:'Téléchargement',kuruluyor:'Installation de la mise à jour',kuruluyorAlt:"L'application va redémarrer dans quelques minutes. Vous pouvez fermer cette fenêtre.",
+  guncelHata:"La mise à jour n'a pas pu être téléchargée",tekrar:'Réessayer',indi:'Téléchargé (mode test, non installé)',
+  ortam:'Environnement',gpu:'Carte graphique',model:'Modèle',isinma:'Exécution de test',
   '@cpu':'introuvable, utilisation du processeur (lent)','@deneme':'mode démo','@hazir_degil':'Modèle pas prêt','@okunamadi':"Impossible de lire l'image",
   yuklenemedi:"Le modèle n'a pas pu être chargé.",kayitAc:'Ouvrir le journal',kayit:'Journal',
   esik:'Seuil de vérification',esikIpucu:'Les images dont le score de confiance est inférieur vont dans la liste à vérifier',klasor:'Dossier de sortie',hepsiniIndir:'Tout télécharger',
-  birak:'Déposez les photos ici',birakAlt:'jpg, png, webp · plusieurs fichiers possibles',dosyaSec:'Choisir des fichiers',
+  birak:'Déposez des photos ou un dossier ici',birakAlt:'jpg, png, webp · plusieurs fichiers ou un dossier entier (sous-dossiers inclus)',dosyaSec:'Choisir des fichiers',
   beyazFonNotu:"Les photos doivent être prises sur fond blanc. Le modèle a été entraîné sur des photos produit sur fond blanc ; sur une table, dans une pièce ou sur un fond coloré, le résultat n'est pas fiable.",
   gorsel:'images',hazir:'prêtes',kontrol:'à vérifier',sirada:'en attente',hepsi:'Toutes',kontrolGerekenler:'À vérifier',kontrolYok:'Rien à vérifier',
   fonUyariBaslik:n=>n===1?"1 photo n'a pas été prise sur fond blanc":`${n} photos n'ont pas été prises sur fond blanc`,
@@ -264,7 +305,8 @@ function diliUygula(){
   document.querySelectorAll('#dil button').forEach(b=>b.classList.toggle('secili',b.dataset.d===dil));
   if(sonDurum)adimCiz(sonDurum);
   if(typeof sayac==='function'&&sonuclar)sayac();
-  if(acik)ac(acik)}
+  if(acik)ac(acik);
+  if(sonG)guncelCiz(sonG)}
 document.querySelectorAll('#dil button').forEach(b=>b.onclick=()=>{dil=b.dataset.d;localStorage.dil=dil;diliUygula()});
 
 const $=id=>document.getElementById(id);
@@ -287,21 +329,72 @@ async function durumBak(){
   $('ykCubuk').style.width=(biten/d.adimlar.length*100)+'%';
   if(d.hata){$('ykHata').style.display='block';return}
   if(!d.hazir)return setTimeout(durumBak,400);
-  $('cikisYol').textContent=d.cikis;
+  $('cikisYol').textContent=d.cikis;guncelBak();
   setTimeout(()=>{$('ana').hidden=false;requestAnimationFrame(()=>$('ana').classList.add('geldi'));$('yukleme').classList.add('gitti')},350);
 }
-setInterval(()=>post('/nabiz').catch(()=>{}),20000);
+let kopuk=false,gDurum='yok',gGizli=false;
+function baglantiKoptu(){if(kopuk||gDurum==='kuruluyor')return;kopuk=true;$('baglanti').hidden=false;
+  for(const s of kuyruk.splice(0)){s.durum='hata';s.kart.querySelector('.bilgi').innerHTML='';
+    s.kart.querySelector('.alt').insertAdjacentHTML('beforeend','<span class="durum hata"><i></i><span data-t="rozetBaglanti"></span></span>');
+    s.kart.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t))}
+  sayac()}
+setInterval(()=>post('/nabiz').catch(()=>baglantiKoptu()),20000);
+
+/* ---------- otomatik güncelleme ---------- */
+const gb=n=>(n/1e9).toFixed(n>=1e10?0:1)+' GB';
+let sonG=null;
+function guncelCiz(g){sonG=g;gDurum=g.durum;const el=$('guncel');
+  el.hidden=gGizli&&g.durum==='var'||g.durum==='yok';if(el.hidden)return;
+  const ilerle=$('gIlerle'),dg=$('gDugme');ilerle.hidden=g.durum!=='iniyor';$('gSonra').hidden=g.durum!=='var';dg.hidden=!['var','hata'].includes(g.durum);
+  if(g.durum==='var'){$('gBaslik').textContent=t('guncelVar',g.surum);$('gAlt').textContent=t('guncelAlt',gb(g.boyut));dg.textContent=t('guncelle')}
+  if(g.durum==='iniyor'){const y=g.boyut?g.inen/g.boyut:0;$('gBaslik').textContent=t('iniyor')+' '+g.surum;
+    $('gAlt').textContent=Math.floor(y*100)+'% · '+gb(g.inen)+' / '+gb(g.boyut);$('gCubuk').style.width=(y*100)+'%'}
+  if(g.durum==='kuruluyor'){$('gBaslik').textContent=t('kuruluyor');$('gAlt').textContent=t('kuruluyorAlt')}
+  if(g.durum==='indi'){$('gBaslik').textContent=t('indi');$('gAlt').textContent=''}
+  if(g.durum==='hata'){$('gBaslik').textContent=t('guncelHata');$('gAlt').textContent=g.hata||'';dg.textContent=t('tekrar')}}
+async function guncelBak(n=0){
+  let g;try{g=await (await fetch('/guncelleme')).json()}catch(e){if(gDurum==='kuruluyor')setTimeout(()=>window.close(),4000);return}
+  guncelCiz(g);
+  if(g.durum==='iniyor'||g.durum==='kuruluyor')return setTimeout(()=>guncelBak(),1000);
+  if(g.durum==='yok'&&n<10)setTimeout(()=>guncelBak(n+1),3000)}
+$('gDugme').onclick=async()=>{await post('/guncelle');setTimeout(()=>guncelBak(),300)};
+$('gSonra').onclick=()=>{gGizli=true;$('guncel').hidden=true};
 
 /* ---------- ana ---------- */
 const esik=$('esik');esik.value=localStorage.esik||'0.65';
 esik.onchange=()=>{let v=Math.min(1,Math.max(0,parseFloat(esik.value)||0.65));esik.value=v.toFixed(2);localStorage.esik=esik.value};
-const kutu=$('kutu'),sec=$('sec'),liste=$('liste');
-let kuyruk=[],calisiyor=false,filtre='hepsi';sonuclar=[];
+const kutu=$('kutu'),sec=$('sec'),secK=$('secKlasor'),liste=$('liste');
+let kuyruk=[],aktif=0,filtre='hepsi';sonuclar=[];
+const PARALEL=2;   // biri ekran kartında çalışırken diğeri yüklenir / son işlenir
+let topluToplam=0,topluBiten=0,topluBas=0;
 kutu.onclick=()=>sec.click();kutu.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sec.click()}};
+$('klasorB').onclick=e=>{e.stopPropagation();secK.click()};
 sec.onchange=()=>{ekle(sec.files);sec.value=''};
+secK.onchange=()=>{ekle(secK.files);secK.value=''};
+const GORSEL=/\.(jpe?g|png|webp)$/i;
+async function girdiTopla(items){   // bırakılan klasörleri alt klasörleriyle birlikte dolaş
+  const dosyalar=[];
+  const oku=gir=>new Promise(r=>gir.file(r,()=>r(null)));
+  const listele=okuyucu=>new Promise(r=>okuyucu.readEntries(r,()=>r([])));
+  async function gez(g){
+    if(!g)return;
+    if(g.isFile){const f=await oku(g);if(f)dosyalar.push(f);return}
+    const okuyucu=g.createReader();let parca;
+    while((parca=await listele(okuyucu)).length)for(const c of parca)await gez(c)}
+  for(const g of items.map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()))await gez(g);
+  return dosyalar}
 addEventListener('dragover',e=>{e.preventDefault();kutu.classList.add('uzerinde')});
 addEventListener('dragleave',e=>{if(!e.relatedTarget)kutu.classList.remove('uzerinde')});
-addEventListener('drop',e=>{e.preventDefault();kutu.classList.remove('uzerinde');if(!$('ana').hidden)ekle(e.dataTransfer.files)});
+addEventListener('drop',async e=>{e.preventDefault();kutu.classList.remove('uzerinde');if($('ana').hidden)return;
+  const items=[...e.dataTransfer.items].filter(i=>i.kind==='file');
+  if(items.some(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()?.isDirectory))ekle(await girdiTopla(items));
+  else ekle(e.dataTransfer.files)});
+$('durdurB').onclick=()=>{const iptal=kuyruk.splice(0);
+  for(const s of iptal){s.kart.remove();URL.revokeObjectURL(s.orj);sonuclar.splice(sonuclar.indexOf(s),1)}
+  topluToplam-=iptal.length;uygula();sayac()};
+$('temizleB').onclick=()=>{if(kuyruk.length||aktif)return;kapat();
+  for(const s of sonuclar)URL.revokeObjectURL(s.orj);sonuclar.splice(0);liste.innerHTML='';
+  topluToplam=topluBiten=0;uygula();sayac()};
 document.querySelectorAll('.ozet .sekme button').forEach(b=>b.onclick=()=>{filtre=b.dataset.f;
   document.querySelectorAll('.ozet .sekme button').forEach(x=>x.classList.toggle('secili',x===b));uygula()});
 
@@ -311,25 +404,37 @@ function uygula(){let n=0;for(const s of sonuclar){const g=gorunur(s);s.kart.hid
 function sayac(){const r=sonuclar.filter(x=>x.durum);
   $('ozet').hidden=!sonuclar.length;$('sT').textContent=sonuclar.length;
   $('sH').textContent=r.filter(x=>x.durum==='hazir').length;$('sK').textContent=r.filter(x=>x.durum==='kontrol').length;
-  const bek=kuyruk.length+(calisiyor?1:0);$('sS').textContent=bek;$('sSW').hidden=!bek;
+  const bek=kuyruk.length+aktif;$('sS').textContent=bek;$('sSW').hidden=!bek;
+  $('temizleB').hidden=!!bek||!sonuclar.length;
+  $('toplu').hidden=!(bek&&topluToplam>1);
+  if(topluToplam>1){const y=topluBiten/topluToplam;$('tCubuk').style.width=(y*100)+'%';
+    $('tMetin').textContent=t('topluIslem',topluBiten,topluToplam);
+    const sn=topluBiten?(Date.now()-topluBas)/1000/topluBiten*(topluToplam-topluBiten):0;
+    $('tKalan').textContent=topluBiten>=2?t('kalan',sn<60?Math.ceil(sn)+' s':Math.ceil(sn/60)+' '+t('dk')):''}
   const fonsuz=r.filter(x=>x.fon_beyaz===false).length;
   $('fonUyari').hidden=!fonsuz;$('fonUyariBaslik').textContent=t('fonUyariBaslik',fonsuz);
   $('zipB').disabled=!r.some(x=>x.dosya)}
 function ekle(files){
-  for(const f of files){if(!/^image\/(jpeg|png|webp)$/.test(f.type))continue;
+  if(!kuyruk.length&&!aktif){topluToplam=0;topluBiten=0;topluBas=Date.now()}
+  const yeni=[...files].filter(f=>/^image\/(jpeg|png|webp)$/.test(f.type)||GORSEL.test(f.name));
+  topluToplam+=yeni.length;
+  for(const f of yeni){
     const s={ad:f.name,f,orj:URL.createObjectURL(f)},k=document.createElement('div');
     k.className='kart';s.kart=k;
-    k.innerHTML=`<div class="gor"><img class="orj" src="${s.orj}" alt=""><div class="bilgi"><span data-t="kartSirada">${t('kartSirada')}</span></div></div>
+    k.innerHTML=`<div class="gor"><img class="orj" src="${s.orj}" alt="" loading="lazy" decoding="async"><div class="bilgi"><span data-t="kartSirada">${t('kartSirada')}</span></div></div>
       <div class="alt"><span class="ad" title="${kac(f.name)}">${kac(f.name)}</span></div>`;
     liste.prepend(k);sonuclar.push(s);kuyruk.push(s)}
-  uygula();sayac();if(!calisiyor)sonraki()}
-async function sonraki(){
-  const s=kuyruk.shift();if(!s){calisiyor=false;sayac();return}
-  calisiyor=true;sayac();
+  uygula();sayac();basla()}
+function basla(){
+  while(aktif<PARALEL&&kuyruk.length&&!kopuk){const s=kuyruk.shift();aktif++;
+    isleBir(s).then(bitti=>{aktif--;if(bitti)topluBiten++;uygula();sayac();basla()})}
+  sayac()}
+async function isleBir(s){
   const k=s.kart,bilgi=k.querySelector('.bilgi');
   bilgi.innerHTML=`<span data-t="kartIsleniyor">${t('kartIsleniyor')}</span><span class="yol"><i></i></span>`;
   try{
-    const r=await fetch('/isle',{method:'POST',headers:{'X-Dosya':encodeURIComponent(s.ad),'X-Esik':esik.value},body:s.f});
+    let r;try{r=await fetch('/isle',{method:'POST',headers:{'X-Dosya':encodeURIComponent(s.ad),'X-Esik':esik.value},body:s.f})}
+    catch(ag){kuyruk.unshift(s);baglantiKoptu();return false}   // sunucuya ulaşılamadı: uygulama kapanmış
     const j=await r.json();if(j.hata)throw new Error(j.hata);
     Object.assign(s,j);s.url='/cikti/'+j.dosya.split('/').map(encodeURIComponent).join('/');
     const g=k.querySelector('.gor');g.classList.add('dama');
@@ -344,7 +449,7 @@ async function sonraki(){
   }
   k.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
   k.querySelectorAll('[data-t-title]').forEach(e=>e.title=t(e.dataset.tTitle));
-  uygula();sayac();sonraki()}
+  return true}
 async function zipIndir(){
   const d=sonuclar.filter(x=>x.dosya).map(x=>x.dosya),b=$('zipB');b.disabled=true;
   const blob=await (await post('/zip',JSON.stringify(d))).blob();

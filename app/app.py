@@ -12,7 +12,7 @@ Geliştirirken:  python app.py            (model klasörü: ./model, hazirla.py 
 import io, json, os, socket, subprocess, sys, threading, time, traceback, urllib.parse, zipfile
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-SURUM = '1.1.0'
+SURUM = '1.2.0'
 AD = 'Perfume BG Remover'
 DONDURULMUS = getattr(sys, 'frozen', False)
 KAYNAK = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
@@ -155,6 +155,64 @@ def guvenli_yol(rel):
     return tam if tam.startswith(os.path.realpath(CIKIS) + os.sep) and os.path.isfile(tam) else None
 
 
+# ---------------------------------------------------------------- otomatik güncelleme
+# Açılışta GitHub'daki son Release'e bakar. Gönderilen tek şey sürüm sorgusudur, kişisel veri yok.
+# Kullanıcı onaylarsa Setup.exe'yi indirir, /SILENT kurar; kurulum bitince uygulama yeniden açılır.
+REPO = 'SalihKocaturk/perfume-bg-remover'
+GUNCEL_TEST = '--guncelleme-deneme' in sys.argv  # test: her sürümü "yeni" say, indir ama kurma
+GUNCEL = dict(durum='yok', surum=None, boyut=0, inen=0, url=None, sayfa=None, hata=None)
+GUNCEL_DIZIN = os.path.join(VERI, 'guncelleme')
+
+
+def surum_tuple(s):
+    try: return tuple(int(x) for x in s.lstrip('vV').split('.')[:3])
+    except Exception: return (0,)
+
+
+def guncelleme_bak():
+    import urllib.request
+    try:
+        istek = urllib.request.Request(f'https://api.github.com/repos/{REPO}/releases/latest',
+                                       headers={'User-Agent': f'PerfumeBGRemover/{SURUM}', 'Accept': 'application/vnd.github+json'})
+        son = json.loads(urllib.request.urlopen(istek, timeout=8).read())
+        yeni = son.get('tag_name', '')
+        kur = next((a for a in son.get('assets', []) if a['name'].lower().endswith('.exe') and 'setup' in a['name'].lower()), None)
+        if kur and (GUNCEL_TEST or surum_tuple(yeni) > surum_tuple(SURUM)):
+            GUNCEL.update(durum='var', surum=yeni.lstrip('vV'), boyut=kur['size'], url=kur['browser_download_url'], sayfa=son.get('html_url'))
+        print('güncelleme kontrolü:', yeni, '->', GUNCEL['durum'])
+    except Exception as e:
+        print('güncelleme kontrolü yapılamadı (internet yok olabilir):', e)
+
+
+def guncelleme_indir():
+    import urllib.request
+    GUNCEL.update(durum='iniyor', inen=0, hata=None)
+    try:
+        os.makedirs(GUNCEL_DIZIN, exist_ok=True)
+        for eski in os.listdir(GUNCEL_DIZIN):  # yarım kalmış / eski kurulumlar
+            try: os.remove(os.path.join(GUNCEL_DIZIN, eski))
+            except OSError: pass
+        hedef = os.path.join(GUNCEL_DIZIN, f'PerfumeBGRemover-Setup-{GUNCEL["surum"]}.exe')
+        istek = urllib.request.Request(GUNCEL['url'], headers={'User-Agent': f'PerfumeBGRemover/{SURUM}'})
+        with urllib.request.urlopen(istek, timeout=30) as yanit, open(hedef + '.part', 'wb') as f:
+            while True:
+                parca = yanit.read(1 << 20)
+                if not parca: break
+                f.write(parca); GUNCEL['inen'] += len(parca)
+        if GUNCEL['inen'] != GUNCEL['boyut']:
+            raise IOError(f'eksik indirme: {GUNCEL["inen"]} / {GUNCEL["boyut"]} bayt')
+        os.replace(hedef + '.part', hedef)
+        if GUNCEL_TEST:
+            GUNCEL['durum'] = 'indi'; print('güncelleme indirildi (deneme modu, kurulmadı):', hedef); return
+        GUNCEL['durum'] = 'kuruluyor'
+        print('güncelleme kuruluyor:', hedef)
+        subprocess.Popen([hedef, '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART'], close_fds=True)
+        threading.Timer(3, lambda: os._exit(0)).start()  # arayüz "kuruluyor" mesajını görsün, sonra kapan
+    except Exception as e:
+        traceback.print_exc()
+        GUNCEL.update(durum='hata', hata=str(e))
+
+
 # ---------------------------------------------------------------- sunucu
 SON_NABIZ = [time.time()]
 
@@ -190,6 +248,8 @@ class Isleyici(BaseHTTPRequestHandler):
         if yol == '/durum':
             return self.gonder(200, json.dumps(dict(DURUM, sure=round(time.time() - DURUM['baslangic']), surum=SURUM,
                                                     cikis=CIKIS, deneme=DENEME), ensure_ascii=False))
+        if yol == '/guncelleme':
+            return self.gonder(200, json.dumps({k: GUNCEL[k] for k in ('durum', 'surum', 'boyut', 'inen', 'sayfa', 'hata')}))
         if yol.startswith('/cikti/'):
             tam = guvenli_yol(urllib.parse.unquote(yol[len('/cikti/'):]))
             if not tam: return self.gonder(404, '{}')
@@ -210,6 +270,10 @@ class Isleyici(BaseHTTPRequestHandler):
             except Exception as e:
                 traceback.print_exc()
                 return self.gonder(400, json.dumps(dict(ad=ad, hata='@okunamadi' if 'identify' in str(e) else str(e)), ensure_ascii=False))
+        if self.path == '/guncelle':
+            if GUNCEL['durum'] in ('var', 'hata') and GUNCEL['url']:
+                threading.Thread(target=guncelleme_indir, daemon=True).start()
+            return self.gonder(200, '{}')
         if self.path == '/zip':
             tampon = io.BytesIO()
             with zipfile.ZipFile(tampon, 'w', zipfile.ZIP_STORED) as z:
@@ -241,6 +305,53 @@ def pencere_ac(url):
                              '--disable-features=Translate,msEdgeSidebarV2', '--disable-sync'])
 
 
+AUMID = 'PerfumeBGRemover.App'
+
+
+def pencere_ikonu():
+    """Edge uygulama penceresi görev çubuğunda sayfanın küçük favicon'unu büyütüp bulanık gösteriyor.
+    Pencereye kendi AppUserModelID'mizi ve exe'deki yüksek çözünürlüklü ikonu veriyoruz; görev çubuğu artık onu kullanır.
+    Başlat menüsü kısayolu da aynı AUMID'ye sahip (kurulum.iss), sabitlenince aynı ikon görünür."""
+    try:
+        import win32gui, win32con
+        from win32com.propsys import propsys, pscon
+    except Exception as e:
+        print('pencere ikonu: pywin32 yok', e); return
+    exe = sys.executable if DONDURULMUS else None
+    ico = os.path.join(KAYNAK, 'ikon.ico')
+    kaynak = f'{exe},0' if exe else ico
+
+    def bul():
+        bulunan = []
+        def gez(h, _):
+            if win32gui.IsWindowVisible(h) and win32gui.GetClassName(h).startswith('Chrome_WidgetWin') \
+                    and AD in win32gui.GetWindowText(h):
+                bulunan.append(h)
+        win32gui.EnumWindows(gez, None)
+        return bulunan
+
+    ayarlanan = set()
+    for _ in range(120):  # pencere açılana kadar en fazla ~60 sn bekle, sonra bir süre daha tekrar uygula
+        for h in bul():
+            try:
+                ps = propsys.SHGetPropertyStoreForWindow(h, propsys.IID_IPropertyStore)
+                ps.SetValue(pscon.PKEY_AppUserModel_ID, propsys.PROPVARIANTType(AUMID))
+                ps.SetValue(pscon.PKEY_AppUserModel_RelaunchIconResource, propsys.PROPVARIANTType(kaynak))
+                ps.SetValue(pscon.PKEY_AppUserModel_RelaunchDisplayNameResource, propsys.PROPVARIANTType(AD))
+                if exe: ps.SetValue(pscon.PKEY_AppUserModel_RelaunchCommand, propsys.PROPVARIANTType(f'"{exe}"'))
+                ps.Commit()
+                if os.path.isfile(ico):
+                    for tur, boy in ((win32con.ICON_BIG, 256), (win32con.ICON_SMALL, 32)):
+                        hi = win32gui.LoadImage(0, ico, win32con.IMAGE_ICON, boy, boy, win32con.LR_LOADFROMFILE)
+                        win32gui.SendMessage(h, win32con.WM_SETICON, tur, hi)
+                if h not in ayarlanan: print('pencere ikonu ayarlandı', h)
+                ayarlanan.add(h)
+            except Exception as e:
+                print('pencere ikonu ayarlanamadı:', e)
+        if ayarlanan and _ > 20: break
+        time.sleep(0.5)
+
+
 def calisan_ornek():
     """Uygulama zaten açıksa onun adresini döndürür."""
     try:
@@ -255,18 +366,23 @@ def calisan_ornek():
 
 def main():
     url = calisan_ornek()
-    if url and '--pencere-yok' not in sys.argv:  # ikinci kez açıldı: modeli bir daha yükleme, yeni pencere aç
-        print('zaten açık, yeni pencere:', url); pencere_ac(url); return
+    if url:  # ikinci kez açıldı: modeli bir daha yükleme, ikinci sunucu da açma (port dosyası ezilmesin)
+        if '--pencere-yok' in sys.argv:
+            print('zaten açık, ikinci örnek başlatılmadı:', url); return
+        print('zaten açık, yeni pencere:', url); pencere_ac(url); pencere_ikonu(); return
     sunucu = ThreadingHTTPServer(('127.0.0.1', 0), Isleyici)
     port = sunucu.server_address[1]
     open(os.path.join(VERI, 'port'), 'w').write(str(port))
     url = f'http://127.0.0.1:{port}/'
     print('adres:', url, '| çıktılar:', CIKIS)
     threading.Thread(target=yukle, daemon=True).start()
+    if '--guncelleme-yok' not in sys.argv:
+        threading.Thread(target=guncelleme_bak, daemon=True).start()
     threading.Thread(target=sunucu.serve_forever, daemon=True).start()
     if '--pencere-yok' in sys.argv:
         while True: time.sleep(3600)
     surec = pencere_ac(url)
+    threading.Thread(target=pencere_ikonu, daemon=True).start()
     baslama = time.time()
     if surec is not None:
         surec.wait()
