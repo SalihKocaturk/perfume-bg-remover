@@ -4,7 +4,13 @@ A Windows desktop app that removes the white background from perfume product pho
 
 **[Download the installer (Releases)](https://github.com/SalihKocaturk/perfume-bg-remover/releases/latest)** · Interface in English, Türkçe, Deutsch, Français · [Türkçe özet](#türkçe)
 
-![Loading screen](docs/loading.png)
+![Before and after: original on white, a generic model, and Perfume BG Remover](docs/before-after.png)
+
+*Both photos are from the validation set, so the model never saw them during training. On a white backdrop, the clear glass blends into the background:*
+- *Top row: the generic model hollows out the bottle and keeps only the outline. Perfume BG Remover keeps the glass.*
+- *Bottom row: the generic model drops the crystal cap entirely.*
+
+![Perfume BG Remover main window](docs/app-main.png)
 
 ## Why this exists
 
@@ -51,6 +57,8 @@ Before the model runs, the app looks at a thin strip along the image border (3% 
 - **60% or more is white:** the photo was shot on white and goes through the normal pipeline.
 - **Less than 60% is white:** the app marks the photo **"not on white"**, puts it on the review list and shows a banner explaining that photos must be shot on a white background.
 
+In the main-window screenshot above, the last photo (a bottle held in a hand in a room) was caught this way.
+
 On the 277 catalogue photos, every white-background shot scored at least 0.89. The five real-world photos (table, hand, room) scored 0.00 to 0.03, so the 0.6 threshold separates them cleanly.
 
 ## Using the app
@@ -61,6 +69,8 @@ On the 277 catalogue photos, every white-background shot scored at least 0.89. T
 2. Open **Perfume BG Remover**. The first start loads the model and takes 10–30 seconds.
 3. Drag photos into the window (jpg, png, webp; many at once is fine).
 4. Click a result to compare before and after with a slider, on a checker, white or black background.
+
+![Detail view with the before/after slider](docs/app-detail.png)
 
 Results are saved to:
 
@@ -92,7 +102,7 @@ training/            fine-tuning pipeline
   sabit_val.json     ids of the fixed validation set
 ```
 
-The training photos and labels are **not** included: they are brand product photos whose copyright belongs to the brands. To train, bring your own photos and polygon labels in the same format (`etiketler.json` + `oneriler.json` + `gorseller/`).
+The training photos and labels are **not** included: they are brand product photos whose copyright belongs to the brands. The product photos in this README are only for showing results; all trademarks and product images belong to their owners. To train, bring your own photos and polygon labels in the same format (`etiketler.json` + `oneriler.json` + `gorseller/`).
 
 ## Building from source
 
@@ -118,6 +128,8 @@ MIT, see [LICENSE](LICENSE). `app/birefnet_model/` is BiRefNet by Peng Zheng et 
 ## Türkçe
 
 **Perfume BG Remover (Parfüm Fon Silici)**, beyaz fonda çekilmiş parfüm fotoğraflarının fonunu silip şeffaf PNG üreten bir Windows uygulamasıdır. İnternet gerektirmez; fotoğraflar bilgisayardan çıkmaz.
+
+En üstteki önce/sonra görselinde, eğitimde hiç görülmemiş iki fotoğrafta hazır model ile bu uygulamanın sonucu yan yana duruyor.
 
 **Neden gerekli:** Genel amaçlı fon silicilerin parfümde zorlandığı yerler belli:
 
